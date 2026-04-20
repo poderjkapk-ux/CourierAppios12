@@ -258,11 +258,28 @@ class NetworkManager: ObservableObject {
         let (_, response) = try await URLSession.shared.data(for: request)
         
         if let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) {
-            // Безопасное чтение куков без зависимости от регистра заголовков
+            
+            // 1. НАДЕЖНЫЙ МЕТОД:
+            // Бэкенд делает 302 редирект, поэтому заголовок Set-Cookie "теряется" при автоматическом переходе.
+            // Но iOS заботливо сохраняет куки в глобальное хранилище. Достаем токен оттуда:
+            if let url = URL(string: baseURL), let cookies = HTTPCookieStorage.shared.cookies(for: url) {
+                if let tokenCookie = cookies.first(where: { $0.name == "courier_token" }) {
+                    return tokenCookie.value
+                }
+            }
+            
+            // Запасной вариант - поиск по всем куки хранилища
+            if let allCookies = HTTPCookieStorage.shared.cookies {
+                if let tokenCookie = allCookies.first(where: { $0.name == "courier_token" }) {
+                    return tokenCookie.value
+                }
+            }
+            
+            // 2. РЕЗЕРВНЫЙ МЕТОД: Парсинг из заголовка (на случай, если сервер вернет 200 JSON вместо 302)
             if let setCookie = httpResponse.value(forHTTPHeaderField: "Set-Cookie"), setCookie.contains("courier_token") {
                 let parts = setCookie.split(separator: ";")
-                if let tokenPart = parts.first {
-                    return String(tokenPart).replacingOccurrences(of: "courier_token=", with: "")
+                if let tokenPart = parts.first(where: { $0.contains("courier_token") }) {
+                    return String(tokenPart).replacingOccurrences(of: "courier_token=", with: "").trimmingCharacters(in: .whitespaces)
                 }
             }
         }

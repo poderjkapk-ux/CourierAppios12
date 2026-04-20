@@ -17,6 +17,7 @@ struct ProfileView: View {
     
     var body: some View {
         ZStack {
+            // Цвета AppColors определены в OrdersView.swift
             AppColors.background.ignoresSafeArea()
             
             if isLoading {
@@ -141,7 +142,7 @@ struct ProfileView: View {
                     .foregroundColor(AppColors.error)
             }
             
-            // Простой Toast для уведомлений (вместо Android Toast)
+            // Простой Toast для уведомлений
             if showToast {
                 VStack {
                     Spacer()
@@ -175,12 +176,7 @@ struct ProfileView: View {
         isLoading = true
         do {
             async let fetchProfile = networkManager.getProfile(cookie: savedCookie)
-            // Если вы добавили getMotivators в NetworkManager:
-            // async let fetchMotivators = networkManager.getMotivators(cookie: savedCookie)
-            
             self.profile = try await fetchProfile
-            // self.motivators = try await fetchMotivators 
-            // Пока оставляем пустым, если метод еще не написан
         } catch {
             print("Помилка завантаження профілю: \(error)")
         }
@@ -191,8 +187,6 @@ struct ProfileView: View {
         guard !feedbackText.isEmpty else { return }
         isFeedbackSending = true
         
-        // Здесь должен быть вызов NetworkManager.shared.sendFeedback
-        // Так как это демонстрация, имитируем отправку:
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             isFeedbackSending = false
             feedbackText = ""
@@ -205,7 +199,6 @@ struct ProfileView: View {
     }
     
     private func logout() {
-        // Очищаем токен. ContentView автоматически выбросит нас на LoginView
         savedCookie = ""
         networkManager.disconnectWebSocket()
     }
@@ -300,3 +293,5 @@ struct MotivatorCardView: View {
         return isoString
     }
 }
+
+
